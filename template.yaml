@@ -1,0 +1,83 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Resources:
+  BiofassLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.10
+      Handler: main.lambda_handler
+      CodeUri: src/
+      Timeout: 180
+      Environment:
+        Variables:
+          LAMBDA_ENDPOINT: "http://172.17.0.1:3001"
+          SUPPORTED_SCRIPTS: "calcBPM.py:CalcBPMLambda,calcRPEAKS.py:CalcRPEAKSLambda,detectArrhythmia.py:DetectArrhythmia"
+      Layers:
+        - !Ref DependenciesLayer
+        - !Ref CommonLayer
+      Events:
+        Process:
+          Type: Api
+          Properties:
+            Path: /operation
+            Method: post
+
+  CalcBPMLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.10
+      Handler: calcBPM.lambda_handler
+      CodeUri: src/
+      Timeout: 180
+      Layers:
+        - !Ref DependenciesLayer
+        - !Ref CommonLayer
+
+  CalcRPEAKSLambda:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.10
+      Handler: calcRPEAKS.lambda_handler
+      CodeUri: src/
+      Timeout: 180
+      Layers:
+        - !Ref DependenciesLayer
+        - !Ref CommonLayer
+
+  DetectArrhythmia:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.10
+      Architectures:
+        - x86_64
+      Handler: detectArrhythmia.lambda_handler
+      CodeUri: src/
+      Timeout: 180
+      Layers:
+        - !Ref CommonLayer
+        - !Ref IADependenciesLayer
+
+  DependenciesLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      LayerName: dependencies
+      ContentUri: layers/dependencies/
+      CompatibleRuntimes:
+        - python3.10
+
+  IADependenciesLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      LayerName: ia-dependencies
+      ContentUri: layers/ia-dependencies/
+      CompatibleRuntimes:
+        - python3.10
+
+  CommonLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      LayerName: common
+      ContentUri: layers/common/
+      CompatibleRuntimes:
+        - python3.10
